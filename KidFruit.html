@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小籃子接水果</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sky-top: #9ED8FF;
+  --sky-bottom: #E4F5FF;
+  --grass: #7ACB6A;
+  --grass-dark: #5DAF4F;
+  --sun: #FFC93C;
+  --sun-shadow: #E0A400;
+  --berry: #FF6B8B;
+  --ink: #2A3A5A;
+  --card: rgba(255,255,255,0.85);
+  --track: rgba(255,255,255,0.6);
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sky-top: #5C9BD1;
+    --sky-bottom: #A9D3EE;
+    --card: rgba(255,255,255,0.88);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sky-top: #5C9BD1;
+  --sky-bottom: #A9D3EE;
+  --card: rgba(255,255,255,0.88);
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  background: var(--sky-top);
+  color: var(--ink);
+  font-family: "Huninn", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  padding: 6px 16px 6px 10px;
+  border-radius: 999px;
+  font-size: 2rem;
+  min-width: 5.5rem;
+}
+.count .num { color: var(--berry); }
+.timebar {
+  flex: 1;
+  height: 22px;
+  background: var(--track);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+.timebar .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: var(--sun);
+  border-radius: 999px;
+  transition: width 0.2s linear;
+}
+.icon-btn {
+  font-size: 1.8rem;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: var(--card);
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  margin: 0 10px 10px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: linear-gradient(var(--sky-top), var(--sky-bottom));
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: rgba(228,245,255,0.55);
+}
+.overlay[hidden] { display: none; }
+.overlay h1 {
+  font-size: clamp(2.2rem, 9vw, 3.6rem);
+  margin: 0 0 10px;
+  color: var(--berry);
+  text-shadow: 3px 3px 0 #fff;
+  line-height: 1.2;
+}
+.hero { font-size: clamp(4rem, 18vw, 6.5rem); line-height: 1; margin-bottom: 8px; }
+.hero.bounce { animation: bob 1.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-12px); } }
+.howto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 2.4rem;
+  background: var(--card);
+  padding: 10px 22px;
+  border-radius: 22px;
+  margin: 8px 0 22px;
+}
+.howto small { font-size: 1.15rem; }
+.play {
+  font: inherit;
+  font-size: 2.6rem;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  border: none;
+  background: var(--sun);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 8px 0 var(--sun-shadow);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.play:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--sun-shadow); }
+.play:focus-visible, .icon-btn:focus-visible { outline: 4px solid var(--berry); outline-offset: 4px; }
+.stars { font-size: clamp(3rem, 14vw, 4.6rem); letter-spacing: 6px; margin: 4px 0 10px; }
+.result {
+  font-size: 1.6rem;
+  background: var(--card);
+  padding: 10px 24px;
+  border-radius: 20px;
+  margin-bottom: 22px;
+}
+.result b { color: var(--berry); font-size: 2.4rem; }
+@media (prefers-reduced-motion: reduce) {
+  .hero.bounce { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <div class="count" aria-live="polite"><span>🧺</span><span class="num" id="count">0</span></div>
+    <div class="timebar" aria-hidden="true"><div class="fill" id="timeFill"></div></div>
+    <button class="icon-btn" id="soundBtn" aria-label="聲音開關">🔊</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="game"></canvas>
+
+    <div class="overlay" id="startScreen">
+      <div class="hero bounce">🧺</div>
+      <h1>小籃子接水果</h1>
+      <div class="howto" aria-label="手指左右移動籃子，接住水果">
+        👆 <small>↔</small> 🧺 <small>＋</small> 🍎🍌🍓
+      </div>
+      <button class="play" id="startBtn" aria-label="開始">▶</button>
+    </div>
+
+    <div class="overlay" id="endScreen" hidden>
+      <div class="stars" id="stars">⭐⭐⭐</div>
+      <h1>好棒喔！</h1>
+      <div class="result">接到 <b id="finalCount">0</b> 個水果</div>
+      <button class="play" id="againBtn" aria-label="再玩一次">↻</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const ROUND_SECONDS = 60;
+  const FRUITS = ['🍎', '🍌', '🍓', '🍇', '🍊', '🍉', '🍑', '🍒'];
+  const CHEERS = ['👍', '🎉', '😄', '💖', '✨'];
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const countEl = document.getElementById('count');
+  const timeFill = document.getElementById('timeFill');
+  const startScreen = document.getElementById('startScreen');
+  const endScreen = document.getElementById('endScreen');
+  const finalCount = document.getElementById('finalCount');
+  const starsEl = document.getElementById('stars');
+  const soundBtn = document.getElementById('soundBtn');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Sound (generated, no files) ----------
+  let audio = null, soundOn = true;
+  try { soundOn = localStorage.getItem('fruit-kids-sound') !== 'off'; } catch (e) {}
+  soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  function ensureAudio() {
+    if (!audio) {
+      try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; }
+    }
+    if (audio && audio.state === 'suspended') audio.resume();
+  }
+  function tone(freq, start, dur, type, vol) {
+    if (!soundOn || !audio) return;
+    const t = audio.currentTime + start;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.22, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+  let noteIdx = 0;
+  function sndCatch() { tone(SCALE[noteIdx % SCALE.length], 0, 0.25, 'triangle'); noteIdx++; }
+  function sndStar() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.07, 0.3, 'sine', 0.2)); }
+  function sndEnd() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.15, 0.45, 'triangle', 0.25)); tone(1047, 0.6, 0.8, 'sine', 0.2); }
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    try { localStorage.setItem('fruit-kids-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+    if (soundOn) { ensureAudio(); tone(784, 0, 0.2, 'triangle'); }
+  });
+
+  // ---------- Canvas sizing ----------
+  let W = 0, H = 0, dpr = 1;
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (basket) {
+      basket.y = groundY() - 30;
+      basket.x = Math.min(Math.max(basket.x, 40), W - 40);
+    }
+  }
+  const groundY = () => H - 46;
+  const unit = () => Math.max(1, Math.min(W, 520) / 400); // scale sizes for tablets
+
+  // ---------- Scenery ----------
+  const clouds = [0, 1, 2].map(i => ({ x: Math.random(), y: 0.08 + i * 0.13, s: 0.8 + Math.random() * 0.5, v: 0.008 + Math.random() * 0.01 }));
+  const flowers = Array.from({ length: 9 }, (_, i) => ({ x: (i + 0.5) / 9 + (Math.random() - 0.5) * 0.05, e: ['🌼', '🌷', '🌸'][i % 3] }));
+
+  // ---------- Game state ----------
+  let basket, items, popups, confetti, count, timeLeft, spawnTimer, bigUntil, running, lastT, targetX, clock, keys;
+
+  function reset() {
+    basket = { x: W / 2, y: groundY() - 30 };
+    items = []; popups = []; confetti = [];
+    count = 0; timeLeft = ROUND_SECONDS; spawnTimer = 0.4; bigUntil = 0; clock = 0;
+    targetX = null; noteIdx = 0;
+    keys = { left: false, right: false };
+    countEl.textContent = '0';
+    timeFill.style.width = '100%';
+  }
+
+  function basketSize() { return (clock < bigUntil ? 110 : 76) * unit(); }
+
+  function spawn() {
+    const elapsed = ROUND_SECONDS - timeLeft;
+    const isStar = Math.random() < 0.07 && clock > bigUntil;
+    const size = (isStar ? 60 : 54) * unit();
+    items.push({
+      emoji: isStar ? '🌟' : FRUITS[Math.floor(Math.random() * FRUITS.length)],
+      star: isStar,
+      size,
+      x: 30 + Math.random() * (W - 60),
+      y: -size,
+      vy: (85 + elapsed * 1.1 + Math.random() * 30) * unit(),
+      spin: (Math.random() - 0.5) * 1.2,
+      rot: 0
+    });
+  }
+
+  function addPopup(x, y, text) { popups.push({ x, y, text, life: 1 }); }
+  function addConfetti(x, y, n) {
+    if (reduceMotion) return;
+    const colors = ['#FF6B8B', '#FFC93C', '#7ACB6A', '#5BB8FF', '#B98CFF'];
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, s = 140 + Math.random() * 200;
+      confetti.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: colors[i % colors.length], r: Math.random() * 6 });
+    }
+  }
+
+  function update(dt) {
+    clock += dt;
+    timeLeft -= dt;
+    timeFill.style.width = Math.max(0, timeLeft / ROUND_SECONDS * 100) + '%';
+    if (timeLeft <= 0) { finish(); return; }
+
+    const sp = 560 * unit();
+    if (keys.left) basket.x -= sp * dt;
+    if (keys.right) basket.x += sp * dt;
+    if (targetX !== null && !keys.left && !keys.right) basket.x += (targetX - basket.x) * Math.min(1, dt * 14);
+    basket.x = Math.min(Math.max(basket.x, 40), W - 40);
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawn();
+      spawnTimer = Math.max(0.55, 1.0 - (ROUND_SECONDS - timeLeft) * 0.006) * (0.75 + Math.random() * 0.5);
+    }
+
+    const big = clock < bigUntil;
+    const bs = basketSize();
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += it.vy * dt;
+      it.rot += it.spin * dt;
+      if (big && !it.star && it.y > H * 0.2) it.x += (basket.x - it.x) * Math.min(1, dt * 3);
+
+      const caught = Math.abs(it.x - basket.x) < bs * 0.62 + it.size * 0.25 &&
+                     it.y > basket.y - bs * 0.55 && it.y < basket.y + bs * 0.3;
+      if (caught) {
+        items.splice(i, 1);
+        if (it.star) {
+          bigUntil = clock + 6;
+          sndStar();
+          addPopup(basket.x, basket.y - bs, '🌟');
+          addConfetti(basket.x, basket.y - 20, 30);
+        } else {
+          count++;
+          countEl.textContent = count;
+          sndCatch();
+          addPopup(basket.x + (Math.random() - 0.5) * 40, basket.y - bs * 0.7,
+                   count % 5 === 0 ? CHEERS[Math.floor(Math.random() * CHEERS.length)] : '+1');
+          addConfetti(basket.x, basket.y - 20, count % 5 === 0 ? 22 : 8);
+        }
+        continue;
+      }
+      // Missed fruit just rolls away on the grass: no penalty
+      if (it.y > groundY() + it.size * 0.2) items.splice(i, 1);
+    }
+
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i]; p.life -= dt * 0.9; p.y -= 60 * dt;
+      if (p.life <= 0) popups.splice(i, 1);
+    }
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i]; c.life -= dt * 1.1;
+      c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 500 * dt; c.r += dt * 8;
+      if (c.life <= 0) confetti.splice(i, 1);
+    }
+    for (const cl of clouds) { cl.x += cl.v * dt; if (cl.x > 1.2) cl.x = -0.2; }
+  }
+
+  function emoji(e, x, y, size, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(e, 0, 0);
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Sun + clouds
+    emoji('☀️', W - 50 * unit(), 50 * unit(), 64 * unit());
+    for (const cl of clouds) emoji('☁️', cl.x * W, cl.y * H, 70 * cl.s * unit());
+
+    // Grass
+    const gy = groundY();
+    ctx.fillStyle = '#7ACB6A';
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    for (let x = 0; x <= W + 30; x += 30) ctx.quadraticCurveTo(x + 15, gy - 10, x + 30, gy);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5DAF4F';
+    ctx.fillRect(0, H - 14, W, 14);
+    for (const f of flowers) emoji(f.e, f.x * W, gy + 14, 22 * unit());
+
+    // Falling items
+    for (const it of items) {
+      if (it.star && !reduceMotion) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = '#FFE680';
+        ctx.beginPath(); ctx.arc(it.x, it.y, it.size * 0.7, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      emoji(it.emoji, it.x, it.y, it.size, it.star ? 0 : it.rot);
+    }
+
+    // Basket (+ glow when big)
+    const bs = basketSize();
+    if (clock < bigUntil) {
+      const left = (bigUntil - clock) / 6;
+      ctx.save();
+      ctx.globalAlpha = 0.3 + 0.2 * Math.sin(clock * 8);
+      ctx.fillStyle = '#FFE680';
+      ctx.beginPath(); ctx.arc(basket.x, basket.y, bs * 0.75, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = '#FFC93C'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(basket.x, basket.y, bs * 0.75, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
+      ctx.restore();
+    }
+    emoji('🧺', basket.x, basket.y, bs);
+
+    // Confetti
+    for (const c of confetti) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(c.life, 0);
+      ctx.translate(c.x, c.y); ctx.rotate(c.r);
+      ctx.fillStyle = c.c;
+      ctx.fillRect(-5, -3, 10, 6);
+      ctx.restore();
+    }
+
+    // Popups
+    for (const p of popups) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(p.life, 0);
+      if (p.text === '+1') {
+        ctx.font = 'bold ' + Math.round(34 * unit()) + 'px "Huninn","PingFang TC","Noto Sans TC",sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 6; ctx.strokeStyle = '#FFFFFF';
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = '#FF6B8B';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      } else {
+        ctx.restore();
+        ctx.save(); ctx.globalAlpha = Math.max(p.life, 0);
+        ctx.font = Math.round(46 * unit()) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      }
+    }
+  }
+
+  function loop(t) {
+    if (!running) return;
+    const dt = Math.min((t - lastT) / 1000, 0.05);
+    lastT = t;
+    update(dt);
+    if (running) { draw(); requestAnimationFrame(loop); }
+  }
+
+  function start() {
+    ensureAudio();
+    resize();
+    reset();
+    startScreen.hidden = true;
+    endScreen.hidden = true;
+    running = true;
+    lastT = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function finish() {
+    running = false;
+    draw();
+    // Everyone gets stars: more fruit, more stars, never zero
+    const n = count >= 25 ? 3 : count >= 10 ? 2 : 1;
+    starsEl.textContent = '⭐'.repeat(n);
+    starsEl.setAttribute('aria-label', n + ' 顆星星');
+    finalCount.textContent = count;
+    endScreen.hidden = false;
+    sndEnd();
+    document.getElementById('againBtn').focus();
+  }
+
+  // Input
+  function px(e) { return e.clientX - canvas.getBoundingClientRect().left; }
+  canvas.addEventListener('pointerdown', e => { targetX = px(e); try { canvas.setPointerCapture(e.pointerId); } catch (err) {} });
+  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons || e.pressure > 0) targetX = px(e); });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; targetX = null; }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; targetX = null; }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  document.getElementById('startBtn').addEventListener('click', start);
+  document.getElementById('againBtn').addEventListener('click', start);
+  window.addEventListener('resize', () => { resize(); if (!running) draw(); });
+
+  resize();
+  reset();
+  draw();
+})();
+</script>
+</body>
+</html>
